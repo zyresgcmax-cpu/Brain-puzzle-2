@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Brain Games Pro</title>
+  <style>
+    body {
+      font-family: Arial;
+      text-align: center;
+      background: linear-gradient(to right, #0f2027, #203a43, #2c5364);
+      color: white;
+    }
+
+    button {
+      padding: 10px 20px;
+      margin: 8px;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    button:hover {
+      transform: scale(1.1);
+    }
+
+    .game-box {
+      display: none;
+      background: rgba(0,0,0,0.5);
+      padding: 20px;
+      border-radius: 15px;
+      width: 320px;
+      margin: auto;
+      margin-top: 20px;
+    }
+
+    .shake {
+      animation: shake 0.3s;
+    }
+
+    @keyframes shake {
+      0% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      50% { transform: translateX(5px); }
+      75% { transform: translateX(-5px); }
+      100% { transform: translateX(0); }
+    }
+
+    .card {
+      width: 60px;
+      height: 60px;
+      display: inline-block;
+      margin: 5px;
+      background: gray;
+      font-size: 24px;
+      line-height: 60px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body>
+
+<h1>🎮 Brain Games Pro</h1>
+
+<button onclick="showGame('guess')">Guess</button>
+<button onclick="showGame('math')">Math</button>
+<button onclick="showGame('memory')">Memory</button>
+
+<!-- GUESS GAME -->
+<div id="guess" class="game-box">
+  <h2>🧠 Guess Game</h2>
+
+  <select id="level" onchange="setLevel()">
+    <option value="100">Easy</option>
+    <option value="50">Medium</option>
+    <option value="20">Hard</option>
+  </select><br>
+
+  <input type="number" id="guessInput"><br>
+  <button onclick="checkGuess()">Guess</button>
+  <button onclick="startGuess()">Restart</button>
+
+  <p id="guessResult"></p>
+  <p id="highScore"></p>
+</div>
+
+<!-- MATH GAME -->
+<div id="math" class="game-box">
+  <h2>🧮 Math Game</h2>
+
+  <select onchange="setMathLevel(this.value)">
+    <option value="easy">Easy</option>
+    <option value="medium">Medium</option>
+    <option value="hard">Hard</option>
+  </select>
+
+  <p id="question"></p>
+  <input type="number" id="answer"><br>
+  <button onclick="checkAnswer()">Submit</button>
+
+  <p id="mathResult"></p>
+  <p id="score"></p>
+</div>
+
+<!-- MEMORY GAME -->
+<div id="memory" class="game-box">
+  <h2>🎴 Memory Game</h2>
+  <div id="board"></div>
+</div>
+
+<script>
+function playSound(freq){
+  let ctx = new (window.AudioContext || window.webkitAudioContext)();
+  let osc = ctx.createOscillator();
+  osc.type = "sine";
+  osc.frequency.value = freq;
+  osc.connect(ctx.destination);
+  osc.start();
+  setTimeout(()=>osc.stop(),200);
+}
+
+// SWITCH
+function showGame(game){
+  document.querySelectorAll('.game-box').forEach(e=>e.style.display='none');
+  document.getElementById(game).style.display='block';
+}
+
+// ===== GUESS GAME =====
+let number, max=100;
+let highScore = localStorage.getItem("highScore") || 0;
+
+function setLevel(){
+  max = document.getElementById("level").value;
+  startGuess();
+}
+
+function startGuess(){
+  number = Math.floor(Math.random()*max)+1;
+  document.getElementById("guessResult").innerText="";
+  document.getElementById("highScore").innerText="High Score: "+highScore;
+}
+
+function checkGuess(){
+  let val = document.getElementById("guessInput").value;
+
+  if(val == number){
+    playSound(800);
+    document.getElementById("guessResult").innerText="🎉 Correct!";
+    if(max > highScore){
+      highScore = max;
+      localStorage.setItem("highScore", highScore);
+    }
+  } else {
+    playSound(200);
+    document.getElementById("guess").classList.add("shake");
+    setTimeout(()=>document.getElementById("guess").classList.remove("shake"),300);
+
+    if(val > number){
+      document.getElementById("guessResult").innerText="Too High!";
+    } else {
+      document.getElementById("guessResult").innerText="Too Low!";
+    }
+  }
+}
+
+startGuess();
+
+// ===== MATH GAME (HARD UPGRADED) =====
+let num1, num2, ans, score=0;
+let mathLevel="easy";
+
+function setMathLevel(lvl){
+  mathLevel = lvl;
+  newQ();
+}
+
+function newQ(){
+  let ops = ["+","-","*","/"];
+  let op = ops[Math.floor(Math.random()*ops.length)];
+
+  if(mathLevel=="easy"){
+    num1 = Math.floor(Math.random()*10);
+    num2 = Math.floor(Math.random()*10);
+  } else if(mathLevel=="medium"){
+    num1 = Math.floor(Math.random()*50);
+    num2 = Math.floor(Math.random()*50);
+  } else {
+    num1 = Math.floor(Math.random()*100);
+    num2 = Math.floor(Math.random()*100);
+  }
+
+  if(op=="+") ans = num1 + num2;
+  if(op=="-") ans = num1 - num2;
+  if(op=="*") ans = num1 * num2;
+  if(op=="/"){
+    ans = num1;
+    num1 = num1 * num2;
+  }
+
+  document.getElementById("question").innerText = num1+" "+op+" "+num2;
+}
+
+function checkAnswer(){
+  let val = document.getElementById("answer").value;
+
+  if(val == ans){
+    playSound(700);
+    score++;
+    document.getElementById("mathResult").innerText="🔥 Correct!";
+  } else {
+    playSound(200);
+    score--;
+    document.getElementById("mathResult").innerText="❌ Wrong!";
+  }
+
+  document.getElementById("score").innerText="Score: "+score;
+  newQ();
+}
+
+newQ();
+
+// ===== MEMORY GAME =====
+let cards=["A","A","B","B","C","C"];
+let first=null;
+
+function shuffle(arr){
+  return arr.sort(()=>0.5-Math.random());
+}
+
+function startMemory(){
+  let board=document.getElementById("board");
+  board.innerHTML="";
+  let shuffled=shuffle(cards);
+
+  shuffled.forEach(val=>{
+    let div=document.createElement("div");
+    div.className="card";
+    div.innerText="?";
+
+    div.onclick=()=>{
+      div.innerText=val;
+
+      if(!first){
+        first=div;
+      } else {
+        if(first.innerText==div.innerText){
+          playSound(800);
+        } else {
+          playSound(200);
+          setTimeout(()=>{
+            div.innerText="?";
+            first.innerText="?";
+          },500);
+        }
+        first=null;
+      }
+    };
+
+    board.appendChild(div);
+  });
+}
+
+startMemory();
+</script>
+
+</body>
+</html>
